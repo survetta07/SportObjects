@@ -5,6 +5,14 @@ public class Main {
         ArrayList<SportObject> list = CsvParser.read("sports.csv");
         System.out.println("Прочитано объектов: " + list.size());
 
+        int withoutRegion = 0;
+        for (SportObject o : list) {
+            if (o.getRegion().isEmpty()) {
+                withoutRegion++;
+            }
+        }
+        System.out.println("Из них без указанного региона: " + withoutRegion);
+
         Database db = new Database("sports.db");
         db.createTables();
         db.saveAll(list);

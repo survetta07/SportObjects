@@ -11,7 +11,7 @@ public class Database {
 
     private Connection connection;
 
-    // Подключение к файлу БД
+    // Подключение к файлу БД. Если файла нет, SQLite создаст его сам
     public Database(String fileName) {
         try {
             connection = DriverManager.getConnection("jdbc:sqlite:" + fileName);
@@ -34,7 +34,7 @@ public class Database {
                     + "name TEXT NOT NULL, "
                     + "address TEXT, "
                     + "registry_date TEXT, "
-                    + "region_id INTEGER NOT NULL, "
+                    + "region_id INTEGER, "
                     + "FOREIGN KEY (region_id) REFERENCES regions(id))");
             statement.close();
         } catch (SQLException e) {
@@ -53,7 +53,7 @@ public class Database {
             PreparedStatement objectStatement = connection.prepareStatement(
                     "INSERT INTO sport_objects (id, name, address, registry_date, region_id) VALUES (?, ?, ?, ?, ?)");
 
-            // номера регионов: название региона -> его id
+            // номера регионов: название региона - его id
             HashMap<String, Integer> regionIds = new HashMap<>();
 
             for (SportObject o : list) {
@@ -64,7 +64,7 @@ public class Database {
                 }
 
                 // если такого региона ещё нет в таблице, добавляем его
-                if (!regionIds.containsKey(region)) {
+                if (!region.isEmpty() && !regionIds.containsKey(region)) {
                     int newId = regionIds.size() + 1;
                     regionIds.put(region, newId);
                     regionStatement.setInt(1, newId);
@@ -77,7 +77,12 @@ public class Database {
                 objectStatement.setString(2, o.getName());
                 objectStatement.setString(3, o.getAddress());
                 objectStatement.setString(4, o.getDate());
-                objectStatement.setInt(5, regionIds.get(region));
+                if (region.isEmpty()) {
+                    // в файле у объекта не указан регион
+                    objectStatement.setNull(5, java.sql.Types.INTEGER);
+                } else {
+                    objectStatement.setInt(5, regionIds.get(region));
+                }
                 objectStatement.executeUpdate();
             }
 
@@ -142,7 +147,7 @@ public class Database {
         return result;
     }
 
-    // Выполняет запрос и превращает результат в список
+    // Выполняет запрос и превращает результат в список RegionCount
     private ArrayList<RegionCount> runCountsQuery(String sql) {
         ArrayList<RegionCount> list = new ArrayList<>();
         try {

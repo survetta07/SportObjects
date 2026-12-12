@@ -11,25 +11,48 @@ public class CsvParser {
         try {
             BufferedReader reader = new BufferedReader(
                     new InputStreamReader(new FileInputStream(fileName), "windows-1251"));
-            String line = reader.readLine();
+            String line = reader.readLine(); // первая строка - заголовок, пропускаем
             while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) {
+                    continue;
+                }
+                // номер,"название","регион","адрес","дата"
                 int comma = line.indexOf(",");
                 if (comma == -1) {
                     continue;
                 }
                 String number = line.substring(0, comma);
                 String rest = line.substring(comma + 1);
-                if (rest.length() < 2) {
-                    continue;
+
+                // с конца: сначала дата, потом адрес, потом регион
+                String date = "";
+                if (rest.endsWith(",")) {
+                    rest = rest.substring(0, rest.length() - 1); // даты нет
+                } else {
+                    int p = rest.lastIndexOf(",\"");
+                    date = rest.substring(p + 2, rest.length() - 1);
+                    rest = rest.substring(0, p);
                 }
-                rest = rest.substring(1, rest.length() - 1);
-                String[] parts = rest.split("\",\"");
-                // если частей не 4, строка повреждена - пропускаем
-                if (parts.length != 4) {
-                    continue;
+                // адрес
+                int p = rest.lastIndexOf(",\"");
+                String address = rest.substring(p + 2, rest.length() - 1);
+                rest = rest.substring(0, p);
+                // регион
+                String region = "";
+                if (rest.endsWith(",")) {
+                    rest = rest.substring(0, rest.length() - 1); // региона нет
+                } else {
+                    p = rest.lastIndexOf(",\"");
+                    region = rest.substring(p + 2, rest.length() - 1);
+                    rest = rest.substring(0, p);
                 }
+                String name = rest;
+                if (name.startsWith("\"") && name.endsWith("\"") && name.length() >= 2) {
+                    name = name.substring(1, name.length() - 1);
+                }
+
                 try {
-                    list.add(new SportObject(Integer.parseInt(number), parts[0], parts[1], parts[2], parts[3]));
+                    list.add(new SportObject(Integer.parseInt(number), name, region, address, date));
                 } catch (NumberFormatException e) {
                     System.out.println("Неверный номер в строке: " + line);
                 }
